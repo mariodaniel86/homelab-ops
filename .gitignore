@@ -10,13 +10,14 @@ id_rsa
 id_ed25519
 secrets/
 
-# Local discovery and audit output
+# Local reports and collected server output
 reports/
 output/
 *.log
 *.report
 discovery-*.txt
 health-*.txt
+*.redacted.txt
 
 # Local state and temporary files
 .tmp/

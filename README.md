@@ -1,52 +1,75 @@
-
 # homelab-ops
 
-A safety-first Codex skill for discovering, troubleshooting, documenting,
-and maintaining a self-hosted homelab.
+A safety-first Codex skill for operating a real homelab over SSH. It provides reusable read-only workflows for discovery, container health, diagnostics, local image inventory, and storage audits.
 
-## Goals
+## Design
 
-- Discover existing infrastructure without assumptions.
-- Inspect Docker, Compose, containers, networks, volumes, and storage.
-- Diagnose unhealthy and restarting services.
-- Investigate image freshness and update risks.
-- Document infrastructure and operational procedures.
-- Require explicit approval before infrastructure changes.
+Codex selects and runs the workflow appropriate to the user's request. The scripts execute on the machine where the skill is installed and connect to the homelab using the user's existing SSH configuration.
 
-## Supported environment
+This is not a dashboard or an autonomous maintenance agent. All infrastructure changes require explicit, narrowly scoped user approval.
 
-Initial target:
+## Current target environment
 
-- Ubuntu Linux
-- SSH access
-- Docker Engine
-- Docker Compose
-- Mixed Docker, Compose, and Portainer management
+- Host: \`honeyc\`
+- OS: Linux Mint 22.2 (Zara), based on Ubuntu Noble
+- Access: SSH using the user's existing SSH config/agent
+- Host account: \`mario\` with sudo access
+- Container platform: Docker Engine and Docker Compose
+- Service management: mixed; identify ownership per service
 
-## Safety model
+Set the SSH alias configured on the user's machine before running a remote workflow:
 
-The initial release is read-only.
+\`\`\`bash
+export HOMELAB_SSH_TARGET=<existing-ssh-alias>
+\`\`\`
 
-No service restarts, image pulls, deployments, configuration edits,
-permission changes, or destructive operations are performed without
-explicit user approval.
+Do not assume the SSH alias is the same as the host's Linux hostname. Do not store credentials in this repository.
 
-Never commit credentials, private keys, environment files, or live
-infrastructure reports.
+## Workflows
 
-## Project structure
+| Command | Purpose |
+|---|---|
+| \`scripts/discover.sh\` | Host and Docker baseline |
+| \`scripts/health-check.sh\` | Container states, health, and restart counts |
+| \`scripts/diagnose.sh <container>\` | Focused container inspection and redacted recent logs |
+| \`scripts/image-audit.sh\` | Local image inventory and container image references |
+| \`scripts/storage-audit.sh\` | Filesystem and Docker storage usage |
+| \`scripts/validate.sh\` | Local Bash syntax validation; no SSH |
 
-- `SKILL.md` — Codex operating instructions
-- `scripts/` — read-only discovery and audit tools
-- `references/` — infrastructure operating guidance
-- `templates/` — reusable reports
-- `reports/` — local reports; excluded from Git
+All remote workflows are read-only. The image audit does **not** yet compare deployed images against registry versions.
+
+## Quick start
+
+\`\`\`bash
+export HOMELAB_SSH_TARGET=<existing-ssh-alias>
+scripts/validate.sh
+scripts/health-check.sh
+\`\`\`
+
+If Docker access is unavailable, the remote script reports the issue. It tries the current user's Docker access and then \`sudo -n docker\`; it does not change Docker socket permissions or attempt to alter sudo policy.
+
+## Safety
+
+- No restarts, pulls, deployments, removals, permission changes, or configuration edits.
+- No environment variable values are inspected.
+- Recent logs are filtered for common secret-like keywords, but must still be treated as sensitive.
+- No Docker prune or volume deletion commands.
+- No raw reports or server output should be committed.
+- Ask for explicit approval before every infrastructure change and verify any approved operation.
+
+## Repository layout
+
+- \`SKILL.md\` — Codex instructions and approval policy
+- \`scripts/\` — local wrappers, shared SSH helper, and remote read-only operations
+- \`references/\` — operating procedures and verified baseline
+- \`tests/\` — local validation checks
 
 ## Version
 
-Current development target: `v0.1.0`
+Proposed development target: \`v0.2.0\` (not released).
 
-## Status
+## Current limitations
 
-Under development. Infrastructure-specific assumptions must be verified
-against the actual server before operational use.
+- Registry-aware image freshness comparison is not implemented.
+- Backup verification, network/DNS/reverse-proxy auditing, security auditing, monitoring, and alerting are not implemented.
+- No dashboard or management platform is included.

@@ -1,84 +1,64 @@
-
 # Docker Operations
 
 ## Management ownership
 
-Before changing any service, identify how it is managed.
-
-Possible management methods:
+Before changing a service, identify whether it is managed by:
 
 - Docker Compose
 - Portainer
 - Direct Docker commands
-- Other orchestration or management systems
+- systemd or another host-level manager
 
-Use Compose labels and available Portainer information as evidence.
+Use Compose labels and Portainer metadata as evidence, but verify actual files and stack state. A Compose project label does not prove that the original Compose YAML still exists.
 
-Do not assume that a container without Compose labels is safe to recreate.
+Do not use \`docker compose down\` unless the actual project files and ownership have been verified. Do not recreate a container from guessed configuration.
 
 ## Container investigation
 
-For an unhealthy or restarting container, collect:
+Collect:
 
-1. Container state and health.
-2. Restart count and exit code.
-3. Start and finish timestamps.
-4. Recent relevant logs.
-5. Image name, tag, ID, and digest.
-6. Mounts and volume associations.
-7. Published ports and network membership.
-8. Resource consumption.
-9. Dependencies and related services.
+1. State, health, restart count, exit code, and timestamps.
+2. Image reference and image ID.
+3. Recent relevant logs, treated as sensitive.
+4. Mounts and volume associations.
+5. Published ports and network membership.
+6. Compose labels and project paths.
+7. Dependencies and host-level services.
+8. Resource consumption when needed.
 
-Avoid dumping environment variables or full configuration objects.
+Never dump container environment variable values or full configuration objects.
 
-## Image updates
+## Health interpretation
 
-For each image:
+- \`running\` with \`healthy\`: positive signal, not proof that the application works.
+- \`running\` with \`unhealthy\`: inspect health-check output and logs.
+- \`restarting\`: investigate exit code, logs, mounts, permissions, and dependencies.
+- \`exited\`: inspect exit code and finish time.
+- \`no healthcheck\`: health is unknown; do not label it unhealthy solely for lacking a health check.
 
-- Identify the deployed tag and digest.
-- Identify the registry.
-- Check whether the image has a newer available version.
-- Check upstream release notes.
-- Look for breaking changes.
-- Assess persistent data and configuration compatibility.
+Application-level verification (web UI, API, or playback) may be needed after a repair.
 
-Do not assume that `latest` is the correct update target.
+## Image inventory and updates
 
-Do not pull or deploy an image without approval.
+The current \`image-audit.sh\` reports locally available images, tags, IDs, digests, and container references. It does not query registries or determine whether an image is current.
 
-## Compose management
+For future registry-aware checks, identify the correct registry and repository, compare immutable digests where possible, account for multi-architecture manifests, and review upstream release notes. Do not treat \`latest\` or image creation timestamps as proof of freshness.
 
-Before proposing a Compose change:
+Never pull or deploy an image without approval.
 
-- Identify the actual project directory.
-- Identify the actual Compose files.
-- Identify the project name.
-- Check whether Portainer manages the stack.
-- Preserve existing configuration and environment references.
+## Storage
 
-Never create a replacement Compose project simply because
-the original project location is unknown.
+Inspect filesystem capacity, Docker image/container/volume usage, named volumes, and bind mounts.
 
-## Docker storage
-
-Inspect:
-
-- Image storage usage.
-- Container writable-layer usage.
-- Named volumes.
-- Bind mounts.
-- Disk and filesystem capacity.
-
-Never run Docker prune commands or remove volumes as routine cleanup.
+Never run Docker prune commands or remove volumes as routine cleanup. Confirm ownership and backup status before any cleanup proposal.
 
 ## Change verification
 
 After an approved change:
 
-- Verify container state.
-- Verify health checks.
+- Verify container state and health.
 - Inspect relevant logs.
 - Confirm application availability where possible.
 - Confirm persistent data remains accessible.
-- Record what changed and the result.
+- Check related host services were not unintentionally affected.
+- Record exactly what changed and the result.
