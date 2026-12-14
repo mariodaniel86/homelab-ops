@@ -12,6 +12,7 @@ set -euo pipefail
 case "${1:-}" in
   info) exit 0 ;;
   ps)
+    if [[ "${MOCK_DOCKER_FAIL_PS:-0}" == "1" ]]; then exit 23; fi
     if [[ "${2:-}" == "-aq" ]]; then printf 'mock-container-id\n'; else printf 'CONTAINER ID  NAMES\nmock-container-id  mock-service\n'; fi
     ;;
   inspect)
@@ -30,6 +31,12 @@ chmod +x "$TMP/docker"
 
 PATH="$TMP:$PATH" bash "$OPS" health > "$TMP/health.out"
 grep -q 'Name=/mock-service' "$TMP/health.out"
+
+if MOCK_DOCKER_FAIL_PS=1 PATH="$TMP:$PATH" bash "$OPS" health > "$TMP/failure.out" 2>&1; then
+    echo "Expected failed container listing to return non-zero." >&2
+    exit 1
+fi
+grep -q 'Unable to list containers' "$TMP/failure.out"
 PATH="$TMP:$PATH" bash "$OPS" diagnose mock-service > "$TMP/diagnose.out"
 grep -q 'RECENT LOGS' "$TMP/diagnose.out"
 grep -q 'mock log line' "$TMP/diagnose.out"
