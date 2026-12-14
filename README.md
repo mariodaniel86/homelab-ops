@@ -1,75 +1,57 @@
 # homelab-ops
 
-A safety-first Codex skill for operating a real homelab. It provides reusable read-only workflows for discovery, container health, diagnostics, local image inventory, and storage audits.
+A safety-first Codex skill for understanding and operating a real homelab. It provides reusable read-only workflows for discovery, container health, focused diagnostics, local image inventory, and storage audits.
 
-## Design
+The intended assistant personality is a friendly, technically sharp homelab buddy. The operating model is **guided**: inspect and explain independently within the available execution boundary; obtain explicit, scoped approval before infrastructure changes.
 
-Codex selects and runs the workflow appropriate to the user's request. For a health check on honeyc, Codex uses the supported approval-gated host execution mechanism when available. From another computer, it uses the user's configured SSH identity and alias. A matching hostname does not prove that commands run on the host.
-
-This is not a dashboard or an autonomous maintenance agent. All infrastructure changes require explicit, narrowly scoped user approval.
+## Design principles
+- Current live evidence beats historical notes.
+- Unknown values remain unknown; never invent IPs, ports, VLANs, paths, or credentials.
+- Keep current inventory, historical incidents, and architecture decisions separate.
+- Identify service ownership before proposing changes.
+- Prefer minimal, reversible changes and verify outcomes.
+- Do not bypass sandbox restrictions or silently elevate privileges.
 
 ## Current target environment
+The existing repository records honeyc as a prior homelab host, previously observed running Linux Mint 22.2 (Zara), Docker Engine, and Docker Compose. Other details in the skill and inventory are historical until re-verified.
 
-- Host: \`honeyc\`
-- OS: Linux Mint 22.2 (Zara), based on Ubuntu Noble
-- Access: SSH using the user's existing SSH config/agent
-- Host account: \`mario\` with sudo access
-- Container platform: Docker Engine and Docker Compose
-- Service management: mixed; identify ownership per service
-
-Set the SSH alias configured on the user's machine before running a workflow over SSH:
-
-\`\`\`bash
-export HOMELAB_SSH_TARGET=<existing-ssh-alias>
-\`\`\`
-
-Do not assume the SSH alias is the same as the host's Linux hostname. Do not store credentials in this repository.
+See .agents/skills/homelab-ops/references/inventory.md for confidence-labelled details. Do not assume the recorded baseline is still current.
 
 ## Workflows
-
-| Command | Purpose |
+| Script | Purpose |
 |---|---|
-| \`scripts/discover.sh\` | Host and Docker baseline |
-| \`scripts/health-check.sh\` | Container states, health, and restart counts |
-| \`scripts/diagnose.sh <container>\` | Focused container inspection and redacted recent logs |
-| \`scripts/image-audit.sh\` | Local image inventory and container image references |
-| \`scripts/storage-audit.sh\` | Filesystem and Docker storage usage |
-| \`scripts/validate.sh\` | Local Bash syntax validation; no SSH |
+| scripts/discover.sh | Host and Docker baseline |
+| scripts/health-check.sh | Container states, health, and restart counts |
+| scripts/diagnose.sh CONTAINER | Focused container inspection and recent logs |
+| scripts/image-audit.sh | Local image inventory and container image references |
+| scripts/storage-audit.sh | Filesystem and Docker storage usage |
+| scripts/validate.sh | Local Bash syntax and static validation; no SSH |
 
-All workflows are read-only. The image audit does **not** yet compare deployed images against registry versions.
+Set HOMELAB_SSH_TARGET to the existing SSH alias on the machine where the scripts run. The alias may differ from the host's Linux hostname. Use the user's existing SSH identity and agent; do not put credentials in this repository.
 
-## Quick start
+For a health check on honeyc, Codex should use the supported approval-gated host execution path when available. A matching hostname does not prove that commands execute on the real host. Never use SSH to bypass sandbox restrictions.
 
-\`\`\`bash
-export HOMELAB_SSH_TARGET=<existing-ssh-alias>
-scripts/validate.sh
-scripts/health-check.sh
-\`\`\`
+All current operational workflows are intended to be read-only. The image audit is a local inventory only; it does not compare registry versions or pull images.
 
-The read-only health operation runs Docker as the current user only. If access is unavailable, it stops and reports the issue. It does not invoke sudo or change Docker socket permissions. Do not use SSH to bypass the sandbox.
+## Validation
+Run scripts/validate.sh for local Bash syntax and static checks. Run tests/test-remote-ops.sh to exercise the read-only remote operations script against a local mock Docker CLI. These tests do not connect to or modify the homelab.
 
 ## Safety
-
-- No restarts, pulls, deployments, removals, permission changes, or configuration edits.
-- No environment variable values are inspected.
-- Recent logs are filtered for common secret-like keywords, but must still be treated as sensitive.
-- No Docker prune or volume deletion commands.
-- No raw reports or server output should be committed.
-- Ask for explicit approval before every infrastructure change and verify any approved operation.
+- No restarts, pulls, deployments, removals, permission changes, or configuration edits without explicit, narrowly scoped approval.
+- No automatic sudo escalation or Docker socket permission changes.
+- No prune or volume deletion commands as routine cleanup.
+- Treat logs and remote output as sensitive; redact before sharing.
+- Never commit raw discovery reports, credentials, private keys, .env files, or sensitive host details.
+- After approved changes, verify the result and update the living inventory with evidence and verification date.
 
 ## Repository layout
-
-- \`SKILL.md\` — Codex instructions and approval policy
-- \`scripts/\` — local wrappers, shared routing helper, and read-only host operations
-- \`references/\` — operating procedures and verified baseline
-- \`tests/\` — local validation checks
-
-## Version
-
-Proposed development target: \`v0.2.0\` (not released).
+- AGENTS.md — project-wide persona, collaboration, and safety instructions
+- .agents/skills/homelab-ops/SKILL.md — operational workflow
+- .agents/skills/homelab-ops/references/ — inventory, procedures, incidents, and decisions
+- .agents/skills/homelab-ops/scripts/ — local wrappers and read-only host operations
+- tests/ — local validation and mock-based tests
 
 ## Current limitations
-
 - Registry-aware image freshness comparison is not implemented.
 - Backup verification, network/DNS/reverse-proxy auditing, security auditing, monitoring, and alerting are not implemented.
 - No dashboard or management platform is included.
