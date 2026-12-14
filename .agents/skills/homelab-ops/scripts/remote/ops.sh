@@ -39,7 +39,12 @@ container_exists() {
 }
 
 container_inventory() {
-    local id status
+    local id status ids
+    if ! ids="$("${DOCKER[@]}" ps -aq --no-trunc)"; then
+        echo "ERROR: Unable to list containers."
+        FAILED=1
+        return
+    fi
     while IFS= read -r id; do
         [[ -n "$id" ]] || continue
         status=0
@@ -62,7 +67,7 @@ Mounts={{range .Mounts}}{{.Type}}:{{.Source}}->{{.Destination}}(RW={{.RW}});{{en
             printf 'Unable to inspect container ID %s (exit %s).\n' "$id" "$status"
             FAILED=1
         fi
-    done < <("${DOCKER[@]}" ps -aq --no-trunc)
+    done <<< "$ids"
 }
 
 case "$MODE" in
@@ -100,9 +105,8 @@ case "$MODE" in
 
     health)
         section "CONTAINER HEALTH AND RESTART COUNTS"
-        ids="$("${DOCKER[@]}" ps -aq --no-trunc)"
-        if [[ -z "$ids" ]]; then echo "No containers found."; exit 0; fi
         container_inventory
+        if [[ -z "$ids" ]]; then echo "No containers found."; fi
         ;;
 
     diagnose)
