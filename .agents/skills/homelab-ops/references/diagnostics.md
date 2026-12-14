@@ -3,8 +3,8 @@
 ## General sequence
 
 1. Confirm the execution context and target. Use approval-gated host execution for honeyc when available; use the configured SSH target from another computer. A matching hostname alone does not prove host execution.
-2. Run the read-only health operation through approval-gated host execution on honeyc, or run \`scripts/health-check.sh\` over SSH from another computer.
-3. Run \`scripts/diagnose.sh <container>\` for the affected container.
+2. Run the read-only health operation through approval-gated host execution on honeyc, or run `scripts/health-check.sh` over SSH from another computer.
+3. Run `scripts/diagnose.sh <container>` for the affected container.
 4. Inspect relevant dependencies, mounts, network membership, and host services.
 5. Separate verified evidence from hypotheses.
 6. Propose the smallest corrective action and wait for approval.

@@ -11,7 +11,7 @@ Before changing a service, identify whether it is managed by:
 
 Use Compose labels and Portainer metadata as evidence, but verify actual files and stack state. A Compose project label does not prove that the original Compose YAML still exists.
 
-Do not use \`docker compose down\` unless the actual project files and ownership have been verified. Do not recreate a container from guessed configuration.
+Do not use `docker compose down` unless the actual project files and ownership have been verified. Do not recreate a container from guessed configuration.
 
 ## Container investigation
 
@@ -30,19 +30,19 @@ Never dump container environment variable values or full configuration objects.
 
 ## Health interpretation
 
-- \`running\` with \`healthy\`: positive signal, not proof that the application works.
-- \`running\` with \`unhealthy\`: inspect health-check output and logs.
-- \`restarting\`: investigate exit code, logs, mounts, permissions, and dependencies.
-- \`exited\`: inspect exit code and finish time.
-- \`no healthcheck\`: health is unknown; do not label it unhealthy solely for lacking a health check.
+- `running` with `healthy`: positive signal, not proof that the application works.
+- `running` with `unhealthy`: inspect health-check output and logs.
+- `restarting`: investigate exit code, logs, mounts, permissions, and dependencies.
+- `exited`: inspect exit code and finish time.
+- `no healthcheck`: health is unknown; do not label it unhealthy solely for lacking a health check.
 
 Application-level verification (web UI, API, or playback) may be needed after a repair.
 
 ## Image inventory and updates
 
-The current \`image-audit.sh\` reports locally available images, tags, IDs, digests, and container references. It does not query registries or determine whether an image is current.
+The current `image-audit.sh` reports locally available images, tags, IDs, digests, and container references. It does not query registries or determine whether an image is current.
 
-For future registry-aware checks, identify the correct registry and repository, compare immutable digests where possible, account for multi-architecture manifests, and review upstream release notes. Do not treat \`latest\` or image creation timestamps as proof of freshness.
+For future registry-aware checks, identify the correct registry and repository, compare immutable digests where possible, account for multi-architecture manifests, and review upstream release notes. Do not treat `latest` or image creation timestamps as proof of freshness.
 
 Never pull or deploy an image without approval.
 
