@@ -6,7 +6,7 @@ for file in "${candidates[@]}"; do
     bash -n "$file"
     printf 'OK  %s\n' "${file#"$ROOT/"}"
 done
-if grep -R -n -E '\\\$\{(BASH_SOURCE|DOCKER|2:-)' "$ROOT/scripts"; then
+if grep -R -n -F '\${' "$ROOT/scripts"; then
     echo "ERROR: Found escaped shell parameter expansions in scripts." >&2
     exit 1
 fi
