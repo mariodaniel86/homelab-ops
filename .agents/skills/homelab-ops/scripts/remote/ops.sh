@@ -45,6 +45,10 @@ container_inventory() {
         FAILED=1
         return
     fi
+    if [[ -z "$ids" ]]; then
+        echo "No containers found."
+        return
+    fi
     while IFS= read -r id; do
         [[ -n "$id" ]] || continue
         status=0
@@ -106,7 +110,6 @@ case "$MODE" in
     health)
         section "CONTAINER HEALTH AND RESTART COUNTS"
         container_inventory
-        if [[ -z "$ids" ]]; then echo "No containers found."; fi
         ;;
 
     diagnose)
