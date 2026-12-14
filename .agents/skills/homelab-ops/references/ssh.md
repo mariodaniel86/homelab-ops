@@ -2,7 +2,7 @@
 
 ## Connection target
 
-Set \`HOMELAB_SSH_TARGET\` to an SSH host alias already configured by the user. The Linux hostname \`honeyc\` is not assumed to be the SSH alias.
+For SSH workflows, set \`HOMELAB_SSH_TARGET\` to an SSH host alias already configured by the user. Use the identity and agent configured for that alias; do not assume the Linux hostname \`honeyc\` is also the SSH alias.
 
 \`\`\`bash
 export HOMELAB_SSH_TARGET=<existing-ssh-alias>
@@ -13,15 +13,15 @@ Use the user's existing SSH config, agent, and normal authentication method. Nev
 
 ## Script transport
 
-Local wrappers in \`scripts/\` send the fixed read-only program in \`scripts/remote/ops.sh\` over SSH. Only a fixed workflow name and, for diagnosis, a validated container name are passed as arguments.
+When running from another computer, local wrappers in \`scripts/\` send the fixed read-only program in \`scripts/remote/ops.sh\` over SSH. For a health check on honeyc, use the supported approval-gated host execution mechanism to run that program outside the sandbox. Never use a matching hostname as proof of host execution or SSH to get around sandbox restrictions.
 
 The wrappers use a 10-second connection timeout. They do not force key-only or BatchMode authentication.
 
 ## Docker privilege
 
-The remote program first tries Docker as the SSH user, then tries \`sudo -n docker\` if needed. If neither works, it exits with an explanation. It never changes Docker socket ownership or permissions and never edits sudoers.
+The health program uses Docker as the current user only. If access is denied, it exits with an explanation; it does not invoke sudo or change Docker socket ownership or permissions.
 
-If sudo authentication is required, the user should establish it through their normal SSH session and then rerun the read-only workflow. Do not store a sudo password in the repository or pass it as a command argument.
+If Docker access requires additional permissions, stop and explain the blocker. Do not store a sudo password in the repository or pass one as a command argument.
 
 ## Host verification
 

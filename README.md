@@ -1,10 +1,10 @@
 # homelab-ops
 
-A safety-first Codex skill for operating a real homelab over SSH. It provides reusable read-only workflows for discovery, container health, diagnostics, local image inventory, and storage audits.
+A safety-first Codex skill for operating a real homelab. It provides reusable read-only workflows for discovery, container health, diagnostics, local image inventory, and storage audits.
 
 ## Design
 
-Codex selects and runs the workflow appropriate to the user's request. The scripts execute on the machine where the skill is installed and connect to the homelab using the user's existing SSH configuration.
+Codex selects and runs the workflow appropriate to the user's request. For a health check on honeyc, Codex uses the supported approval-gated host execution mechanism when available. From another computer, it uses the user's configured SSH identity and alias. A matching hostname does not prove that commands run on the host.
 
 This is not a dashboard or an autonomous maintenance agent. All infrastructure changes require explicit, narrowly scoped user approval.
 
@@ -17,7 +17,7 @@ This is not a dashboard or an autonomous maintenance agent. All infrastructure c
 - Container platform: Docker Engine and Docker Compose
 - Service management: mixed; identify ownership per service
 
-Set the SSH alias configured on the user's machine before running a remote workflow:
+Set the SSH alias configured on the user's machine before running a workflow over SSH:
 
 \`\`\`bash
 export HOMELAB_SSH_TARGET=<existing-ssh-alias>
@@ -36,7 +36,7 @@ Do not assume the SSH alias is the same as the host's Linux hostname. Do not sto
 | \`scripts/storage-audit.sh\` | Filesystem and Docker storage usage |
 | \`scripts/validate.sh\` | Local Bash syntax validation; no SSH |
 
-All remote workflows are read-only. The image audit does **not** yet compare deployed images against registry versions.
+All workflows are read-only. The image audit does **not** yet compare deployed images against registry versions.
 
 ## Quick start
 
@@ -46,7 +46,7 @@ scripts/validate.sh
 scripts/health-check.sh
 \`\`\`
 
-If Docker access is unavailable, the remote script reports the issue. It tries the current user's Docker access and then \`sudo -n docker\`; it does not change Docker socket permissions or attempt to alter sudo policy.
+The read-only health operation runs Docker as the current user only. If access is unavailable, it stops and reports the issue. It does not invoke sudo or change Docker socket permissions. Do not use SSH to bypass the sandbox.
 
 ## Safety
 
@@ -60,7 +60,7 @@ If Docker access is unavailable, the remote script reports the issue. It tries t
 ## Repository layout
 
 - \`SKILL.md\` — Codex instructions and approval policy
-- \`scripts/\` — local wrappers, shared SSH helper, and remote read-only operations
+- \`scripts/\` — local wrappers, shared routing helper, and read-only host operations
 - \`references/\` — operating procedures and verified baseline
 - \`tests/\` — local validation checks
 

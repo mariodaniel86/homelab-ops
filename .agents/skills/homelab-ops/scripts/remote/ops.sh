@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Read-only remote operations. Invoked by scripts/lib/ssh.sh over SSH.
+# Read-only host operations. Invoked locally or by scripts/lib/ssh.sh over SSH.
 set -u
 set -o pipefail
 
-MODE="\${1:-}"
+MODE="${1:-}"
 CONTAINER="\${2:-}"
 
 section() { printf '\n\n========== %s ==========\n' "$1"; }
@@ -15,20 +15,16 @@ run() {
 }
 
 if ! command -v docker >/dev/null 2>&1; then
-    echo "ERROR: Docker CLI is not installed or not in PATH on the remote host."
+    echo "ERROR: Docker CLI is not installed or not in PATH on this host."
     exit 2
 fi
 
-if docker info >/dev/null 2>&1; then
-    DOCKER=(docker)
-elif command -v sudo >/dev/null 2>&1 && sudo -n docker info >/dev/null 2>&1; then
-    DOCKER=(sudo -n docker)
-else
-    echo "ERROR: Docker access is unavailable to this SSH session."
-    echo "The script tried docker and sudo -n docker. It did not change permissions."
-    echo "If appropriate, establish sudo authentication through your normal SSH session, then retry."
+if ! docker info >/dev/null 2>&1; then
+    echo "ERROR: Docker access is unavailable to the current user."
+    echo "No sudo escalation or permission changes were attempted."
     exit 2
 fi
+DOCKER=(docker)
 
 container_exists() {
     "\${DOCKER[@]}" inspect "$CONTAINER" >/dev/null 2>&1
@@ -38,7 +34,7 @@ container_inventory() {
     local id
     while IFS= read -r id; do
         [[ -n "$id" ]] || continue
-        "\${DOCKER[@]}" inspect --format \
+        "${DOCKER[@]}" inspect --format \
 'Name={{.Name}}
 Image={{.Config.Image}}
 State={{.State.Status}}
@@ -54,7 +50,7 @@ ComposeFiles={{index .Config.Labels "com.docker.compose.project.config_files"}}
 Ports={{json .NetworkSettings.Ports}}
 Mounts={{range .Mounts}}{{.Type}}:{{.Source}}->{{.Destination}}(RW={{.RW}});{{end}}
 ---' "$id" 2>&1 || echo "Unable to inspect container ID: $id"
-    done < <("\${DOCKER[@]}" ps -aq --no-trunc)
+    done < <("${DOCKER[@]}" ps -aq --no-trunc)
 }
 
 case "$MODE" in
@@ -109,7 +105,7 @@ case "$MODE" in
 
     health)
         section "CONTAINER HEALTH AND RESTART COUNTS"
-        ids="$("\${DOCKER[@]}" ps -aq --no-trunc)"
+        ids="$("${DOCKER[@]}" ps -aq --no-trunc)"
         if [[ -z "$ids" ]]; then
             echo "No containers found."
             exit 0

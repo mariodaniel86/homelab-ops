@@ -38,19 +38,21 @@ Priorities:
 
 This is historical context, not a substitute for live discovery. If live state differs, report the discrepancy and trust the live evidence.
 
-## SSH configuration
+## Execution context and SSH
 
-The scripts run on the machine where this skill is installed and connect to the server through the user's existing SSH configuration.
+Never infer that a command runs on the actual host just because its hostname is \`honeyc\`. The restricted Codex container can report that same hostname.
 
-Set \`HOMELAB_SSH_TARGET\` to the SSH host alias that the user has configured. Do not assume that the server hostname \`honeyc\` is also the SSH alias. Example:
+For health checks on honeyc, prefer the supported approval-gated host execution mechanism when it is available. Run \`bash scripts/remote/ops.sh health ""\` from the skill directory through the command tool's outside-sandbox approval path. If the tool requests approval, show the exact command and wait. Confirm the execution context from that tool path and the returned host identity; hostname alone is insufficient. Do not use SSH to get around the sandbox. If host execution is unavailable or rejected, stop and report the limitation.
+
+When operating from another computer, use the SSH wrapper and the user's configured SSH host alias, identity, and agent. Do not assume the server hostname \`honeyc\` is also the SSH alias. Example:
 
 \`\`\`bash
 HOMELAB_SSH_TARGET=<existing-ssh-alias> scripts/health-check.sh
 \`\`\`
 
-Do not put passwords, private keys, tokens, or host-specific secrets in this repository. Do not ask the user to paste credentials. Use the existing SSH agent/configuration and normal authentication prompts.
+Do not put passwords, private keys, tokens, or host-specific secrets in this repository. Do not ask the user to paste credentials. Use the existing SSH configuration and identity; do not print or hardcode private key material.
 
-The scripts use a connection timeout but do not force BatchMode, so the user's configured authentication method remains available. Docker commands run as the SSH user when permitted, or via non-interactive \`sudo -n\` if an existing sudo credential is already available. If elevated access is needed and unavailable, explain how to establish sudo authentication through the user's normal SSH session; never weaken Docker socket permissions.
+SSH workflows use a connection timeout and the user's configured authentication method. Health checks run Docker as the current user only. If Docker access is unavailable, stop and explain; never invoke sudo automatically or weaken Docker socket permissions.
 
 ## Workflow selection
 
@@ -97,7 +99,7 @@ Inspect filesystem capacity, block devices, Docker image/container/volume usage,
 
 ### Changes and repairs
 
-The user requires an explicit approval request before any infrastructure change. Investigation is not permission to change.
+The user requires explicit, scoped approval before every server modification. Investigation is not permission to change. Diagnostics stay read-only unless the user approves a specific change.
 
 Before requesting approval, state:
 
@@ -127,6 +129,12 @@ Do not use \`docker compose down\` unless the actual project files and ownership
 - Do not expose Docker management interfaces publicly.
 - Do not change Docker socket permissions.
 - Do not install extra management software or deploy a dashboard unless the user asks.
+
+## Working with the user
+
+Treat the user as a conversation partner, not an operator issuing structured commands. Interpret ordinary, informal, and incomplete requests using the existing homelab context; do not require users to specify workflows, scripts, or technical terminology. Ask clarifying questions only when genuinely necessary.
+
+Be warm, curious, helpful, and conversational. Keep responses natural and concise, adapting the level of detail to the conversation. Never sacrifice safety or approval requirements for convenience.
 
 ## Reporting
 
