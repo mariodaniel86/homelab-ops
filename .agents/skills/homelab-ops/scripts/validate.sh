@@ -6,4 +6,8 @@ for file in "${candidates[@]}"; do
     bash -n "$file"
     printf 'OK  %s\n' "${file#"$ROOT/"}"
 done
-printf 'Validated %d shell scripts. No SSH connection was made.\n' "${#candidates[@]}"
+if grep -R -n -E '\\\$\{(BASH_SOURCE|DOCKER|2:-)' "$ROOT/scripts"; then
+    echo "ERROR: Found escaped shell parameter expansions in scripts." >&2
+    exit 1
+fi
+printf 'Validated %d shell scripts and parameter-expansion checks. No SSH connection was made.\n' "${#candidates[@]}"
