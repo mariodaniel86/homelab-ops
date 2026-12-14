@@ -34,7 +34,7 @@ For a health check on honeyc, Codex should use the supported approval-gated host
 All current operational workflows are intended to be read-only. The image audit is a local inventory only; it does not compare registry versions or pull images.
 
 ## Validation
-Run scripts/validate.sh for local Bash syntax and static checks. Run tests/test-remote-ops.sh to exercise the read-only remote operations script against a local mock Docker CLI. These tests do not connect to or modify the homelab.
+Run scripts/validate.sh for local Bash syntax and static checks. Run `bash tests/test-remote-ops.sh` to exercise the read-only remote operations script against a local mock Docker CLI. These tests do not connect to or modify the homelab.
 
 ## Safety
 - No restarts, pulls, deployments, removals, permission changes, or configuration edits without explicit, narrowly scoped approval.
